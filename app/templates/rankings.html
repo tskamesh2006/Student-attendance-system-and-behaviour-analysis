@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Student Rankings Dashboard - Student Performance System{% endblock %}
+{% block header_title %}Student Rankings Dashboard{% endblock %}
+{% block header_subtitle %}Identify top leaders and struggling performers across departments based on Overall Performance Index (OPI).{% endblock %}
+
+{% block content %}
+<!-- Explanation Panel of OPI Index -->
+<div class="panel panel-full" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.05), rgba(56, 189, 248, 0.05)); border-color: rgba(99, 102, 241, 0.25);">
+    <div style="display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap;">
+        <div style="font-size: 2.5rem; color: var(--accent-blue);">
+            <i class="fa-solid fa-calculator"></i>
+        </div>
+        <div>
+            <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.35rem; color: var(--text-primary);">Overall Performance Index (OPI)</h3>
+            <p style="font-size: 0.875rem; color: var(--text-secondary); line-height: 1.5;">
+                OPI represents a weighted mathematical evaluation index designed to quantify overall academic and behavioral success. 
+                Formula: <code style="color: var(--accent-blue); font-weight: 700; background: rgba(56,189,248,0.1); padding: 0.2rem 0.4rem; border-radius: 4px; font-size: 0.9rem;">OPI = (0.3 × Attendance) + (0.3 × Assignment Score) + (0.4 × Academic Score)</code>, 
+                where Academic Score represents the student's semester final exam percentage.
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Top Performers (Leaderboard) -->
+    <div class="panel panel-lg">
+        <div class="panel-header">
+            <h3 class="panel-title"><i class="fa-solid fa-medal" style="color: #f59e0b; margin-right: 0.5rem;"></i> Top Performers Leaderboard</h3>
+        </div>
+        
+        <div class="table-container">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Student ID</th>
+                        <th>Name</th>
+                        <th>Department</th>
+                        <th style="text-align: right;">OPI Index</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in top_performers %}
+                    <tr>
+                        <td>
+                            {% if loop.index == 1 %}
+                            <span style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background-color: #f59e0b; color: #0a0f1d; font-weight: 800; font-size: 0.75rem;">1</span>
+                            {% elif loop.index == 2 %}
+                            <span style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background-color: #cbd5e1; color: #0a0f1d; font-weight: 800; font-size: 0.75rem;">2</span>
+                            {% elif loop.index == 3 %}
+                            <span style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background-color: #b45309; color: #ffffff; font-weight: 800; font-size: 0.75rem;">3</span>
+                            {% else %}
+                            <span style="color: var(--text-muted); font-weight: 600; padding-left: 0.5rem;">{{ loop.index }}</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-weight: 700; color: var(--accent-blue);">{{ student.student_id }}</td>
+                        <td>{{ student.name }}</td>
+                        <td>{{ student.department }}</td>
+                        <td style="text-align: right; font-weight: 700; color: var(--success);">{{ "%.2f"|format(student.opi) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Bottom Performers (Intervention Required) -->
+    <div class="panel panel-sm" style="grid-column: span 12;">
+        <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+            <h3 class="panel-title" style="color: var(--danger);"><i class="fa-solid fa-triangle-exclamation" style="margin-right: 0.5rem;"></i> Immediate Support Required</h3>
+        </div>
+        
+        <div class="table-container">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Priority</th>
+                        <th>Student ID</th>
+                        <th>Name</th>
+                        <th>Department</th>
+                        <th style="text-align: right;">OPI Index</th>
+                        <th style="text-align: right;">Risk Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in bottom_performers %}
+                    <tr>
+                        <td>
+                            <span style="display: inline-block; padding: 0.25rem 0.5rem; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 4px; color: var(--danger); font-size: 0.75rem; font-weight: 700;">LEVEL {{ loop.index }}</span>
+                        </td>
+                        <td style="font-weight: 700; color: var(--accent-blue);">{{ student.student_id }}</td>
+                        <td>{{ student.name }}</td>
+                        <td>{{ student.department }}</td>
+                        <td style="text-align: right; font-weight: 700; color: var(--danger);">{{ "%.2f"|format(student.opi) }}</td>
+                        <td style="text-align: right;">
+                            <span class="badge badge-risk">{{ student.risk_level }}</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

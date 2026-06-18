@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard Overview - Student Performance Analytics{% endblock %}
+{% block header_title %}System Overview Dashboard{% endblock %}
+{% block header_subtitle %}Overview metrics, student risk tracking, and comparative analysis.{% endblock %}
+
+{% block content %}
+<!-- Telemetry Widgets -->
+<section class="metrics-grid">
+    <div class="metric-card" style="--accent-color: var(--accent-indigo);">
+        <div class="metric-header">
+            <span class="metric-title">Total Students</span>
+            <i class="fa-solid fa-users metric-icon"></i>
+        </div>
+        <div class="metric-value" id="telemetry-total-students">...</div>
+        <div class="metric-footer">Active enrollment database</div>
+    </div>
+    
+    <div class="metric-card" style="--accent-color: var(--accent-blue);">
+        <div class="metric-header">
+            <span class="metric-title">Average Attendance</span>
+            <i class="fa-solid fa-calendar-days metric-icon"></i>
+        </div>
+        <div class="metric-value" id="telemetry-avg-attendance">...</div>
+        <div class="metric-footer">Target minimum: 75%</div>
+    </div>
+    
+    <div class="metric-card" style="--accent-color: var(--accent-purple);">
+        <div class="metric-header">
+            <span class="metric-title">Average Academics</span>
+            <i class="fa-solid fa-graduation-cap metric-icon"></i>
+        </div>
+        <div class="metric-value" id="telemetry-avg-grade">...</div>
+        <div class="metric-footer">Target average: B (70%+)</div>
+    </div>
+    
+    <div class="metric-card" style="--accent-color: var(--danger);">
+        <div class="metric-header">
+            <span class="metric-title">At-Risk Students</span>
+            <i class="fa-solid fa-triangle-exclamation metric-icon"></i>
+        </div>
+        <div class="metric-value" id="telemetry-at-risk-count">...</div>
+        <div class="metric-footer">Require counselor attention</div>
+    </div>
+</section>
+
+<!-- Visual Analytics Panel Grid -->
+<section class="dashboard-grid">
+    <!-- Risk Profile Donut -->
+    <div class="panel panel-sm">
+        <div class="panel-header">
+            <h3 class="panel-title">Academic Risk Profiles</h3>
+        </div>
+        <div id="overall-risk-chart"></div>
+    </div>
+    
+    <!-- Department OPI vs Attendance Column Chart -->
+    <div class="panel panel-lg">
+        <div class="panel-header">
+            <h3 class="panel-title">Department Performance & Attendance</h3>
+        </div>
+        <div id="dept-opi-chart"></div>
+    </div>
+    
+    <!-- Radar Performance Core -->
+    <div class="panel panel-md">
+        <div class="panel-header">
+            <h3 class="panel-title">System Behavioral Radar</h3>
+        </div>
+        <div id="metrics-radar-chart"></div>
+    </div>
+    
+    <!-- Model Confidence Info -->
+    <div class="panel panel-md" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div class="panel-header">
+            <h3 class="panel-title">Predictive Intelligence Telemetry</h3>
+        </div>
+        <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; padding: 1rem 0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color);">
+                <div>
+                    <h4 style="font-size: 1rem; font-weight: 600;">Classifier Accuracy</h4>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.15rem;">Random Forest / Decision Tree performance</p>
+                </div>
+                <div style="font-size: 1.8rem; font-weight: 800; color: var(--success);"><span id="model-accuracy-val">91.4</span>%</div>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color);">
+                <div>
+                    <h4 style="font-size: 1rem; font-weight: 600;">Regressor R² Score</h4>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.15rem;">Variance explained in student grade prediction</p>
+                </div>
+                <div style="font-size: 1.8rem; font-weight: 800; color: var(--accent-blue);"><span id="model-r2-val">0.932</span></div>
+            </div>
+        </div>
+        <a href="{{ url_for('main.predictions') }}" class="btn btn-primary" style="justify-content: center; width: 100%;">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Open ML Simulator Portal
+        </a>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+    // Fetch ML metrics dynamically to show model performance
+    fetch("/api/stats")
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById("model-accuracy-val").innerText = data.model_accuracy;
+            document.getElementById("model-r2-val").innerText = data.model_r2;
+        });
+</script>
+{% endblock %}

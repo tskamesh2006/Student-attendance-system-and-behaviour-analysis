@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Analytics - Student Performance System{% endblock %}
+{% block header_title %}Attendance Analytics{% endblock %}
+{% block header_subtitle %}Track class attendance averages, monthly trends, and flag low-attendance student risk.{% endblock %}
+
+{% block content %}
+<!-- Telemetry Cards -->
+<section class="metrics-grid">
+    <div class="metric-card" style="--accent-color: var(--accent-blue);">
+        <div class="metric-header">
+            <span class="metric-title">Average System Attendance</span>
+            <i class="fa-solid fa-calendar-check metric-icon"></i>
+        </div>
+        <div class="metric-value" id="telemetry-avg-attendance">...</div>
+        <div class="metric-footer">Target threshold: 75.0%</div>
+    </div>
+    
+    <div class="metric-card" style="--accent-color: var(--danger);">
+        <div class="metric-header">
+            <span class="metric-title">Critical Attendance Flags</span>
+            <i class="fa-solid fa-bell metric-icon"></i>
+        </div>
+        <div class="metric-value" id="critical-attendance-count">...</div>
+        <div class="metric-footer">Students with attendance < 75%</div>
+    </div>
+    
+    <div class="metric-card" style="--accent-color: var(--success);">
+        <div class="metric-header">
+            <span class="metric-title">Optimal Attendance Count</span>
+            <i class="fa-solid fa-thumbs-up metric-icon"></i>
+        </div>
+        <div class="metric-value" id="optimal-attendance-count">...</div>
+        <div class="metric-footer">Students with attendance >= 90%</div>
+    </div>
+</section>
+
+<!-- Attendance Analysis Graphs -->
+<div class="dashboard-grid">
+    <div class="panel panel-lg">
+        <div class="panel-header">
+            <h3 class="panel-title">Average Attendance by Department</h3>
+        </div>
+        <div id="detailed-attendance-chart"></div>
+    </div>
+    
+    <div class="panel panel-sm" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div class="panel-header">
+            <h3 class="panel-title">Risk Criteria Definition</h3>
+        </div>
+        <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; gap: 1rem;">
+            <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+                <span class="badge badge-risk" style="padding: 0.35rem 0.5rem; border-radius: 4px; font-weight: 700; margin-top: 2px;">CRITICAL</span>
+                <div>
+                    <h4 style="font-size: 0.9rem; font-weight: 600;">Attendance &lt; 75%</h4>
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.15rem;">Automated academic holds, counseling triggered, and letters sent to guardians.</p>
+                </div>
+            </div>
+            <div style="display: flex; align-items: flex-start; gap: 0.75rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                <span class="badge badge-average" style="padding: 0.35rem 0.5rem; border-radius: 4px; font-weight: 700; margin-top: 2px;">WARNING</span>
+                <div>
+                    <h4 style="font-size: 0.9rem; font-weight: 600;">Attendance 75% - 80%</h4>
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.15rem;">Educator warning emails sent, weekly check-in scheduled.</p>
+                </div>
+            </div>
+            <div style="display: flex; align-items: flex-start; gap: 0.75rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                <span class="badge badge-excellent" style="padding: 0.35rem 0.5rem; border-radius: 4px; font-weight: 700; margin-top: 2px;">OPTIMAL</span>
+                <div>
+                    <h4 style="font-size: 0.9rem; font-weight: 600;">Attendance &gt;= 90%</h4>
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.15rem;">Eligible for academic honors, certification points, and special merits.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- List of Students Under Attendance Risk -->
+<div class="panel panel-full">
+    <div class="panel-header">
+        <h3 class="panel-title">Critical Attendance Risk List (&lt; 75%)</h3>
+    </div>
+    
+    <div class="table-container">
+        <table class="custom-table" id="attendance-risk-table">
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Year</th>
+                    <th>Attendance Percentage</th>
+                    <th>Semester Grade</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Rendered dynamically or via AJAX -->
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        fetch("/api/students")
+            .then(res => res.json())
+            .then(students => {
+                const criticalList = students.filter(s => s.attendance_percentage < 75.0);
+                const optimalList = students.filter(s => s.attendance_percentage >= 90.0);
+                
+                // Update text elements
+                document.getElementById("critical-attendance-count").innerText = criticalList.length;
+                document.getElementById("optimal-attendance-count").innerText = optimalList.length;
+                
+                // Populate Critical Attendance table
+                const tableBody = document.querySelector("#attendance-risk-table tbody");
+                tableBody.innerHTML = "";
+                
+                if (criticalList.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                                <i class="fa-solid fa-check-double" style="font-size: 2rem; margin-bottom: 0.5rem; display: block; color: var(--success); opacity: 0.7;"></i>
+                                No students currently have critical attendance concerns.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                criticalList.forEach(student => {
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td style="font-weight: 700; color: var(--accent-blue);">${student.student_id}</td>
+                        <td>${student.name}</td>
+                        <td>${student.department}</td>
+                        <td>Year ${student.year}</td>
+                        <td style="font-weight: 700; color: var(--danger);">${student.attendance_percentage}%</td>
+                        <td><span class="badge ${student.final_grade === 'F' ? 'badge-risk' : 'badge-average'}">${student.final_grade}</span></td>
+                        <td>
+                            <a href="/students?search=${student.student_id}" class="btn btn-secondary" style="padding: 0.35rem 0.6rem; font-size: 0.75rem;">
+                                <i class="fa-solid fa-eye"></i> View Profile
+                            </a>
+                        </td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+            })
+            .catch(err => console.error("Error loading attendance tables:", err));
+    });
+</script>
+{% endblock %}

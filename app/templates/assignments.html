@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Assignment Analytics - Student Performance System{% endblock %}
+{% block header_title %}Assignment Analytics{% endblock %}
+{% block header_subtitle %}Track homework completion rates, identify late submissions, and analyze subject workloads.{% endblock %}
+
+{% block content %}
+<!-- Telemetry Rows -->
+<section class="metrics-grid">
+    <div class="metric-card" style="--accent-color: var(--accent-purple);">
+        <div class="metric-header">
+            <span class="metric-title">Average Assignment Score</span>
+            <i class="fa-solid fa-file-invoice metric-icon"></i>
+        </div>
+        <div class="metric-value" id="telemetry-avg-assignment">...</div>
+        <div class="metric-footer">Target minimum: 75.0%</div>
+    </div>
+    
+    <div class="metric-card" style="--accent-color: var(--warning);">
+        <div class="metric-header">
+            <span class="metric-title">Struggling Scorers</span>
+            <i class="fa-solid fa-clipboard-question metric-icon"></i>
+        </div>
+        <div class="metric-value" id="assignment-warning-count">...</div>
+        <div class="metric-footer">Students with assignment score < 70%</div>
+    </div>
+    
+    <div class="metric-card" style="--accent-color: var(--success);">
+        <div class="metric-header">
+            <span class="metric-title">Excellent Performers</span>
+            <i class="fa-solid fa-star metric-icon"></i>
+        </div>
+        <div class="metric-value" id="assignment-excellent-count">...</div>
+        <div class="metric-footer">Students with assignment score >= 90%</div>
+    </div>
+</section>
+
+<!-- List of Students Under Assignment Concern -->
+<div class="panel panel-full">
+    <div class="panel-header">
+        <h3 class="panel-title">Critical Assignment Concerns (Score &lt; 70%)</h3>
+    </div>
+    
+    <div class="table-container">
+        <table class="custom-table" id="assignment-risk-table">
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Year</th>
+                    <th>Assignment Score</th>
+                    <th>OPI Index</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Populated via AJAX -->
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        fetch("/api/students")
+            .then(res => res.json())
+            .then(students => {
+                const warningList = students.filter(s => s.assignment_score < 70.0);
+                const excellentList = students.filter(s => s.assignment_score >= 90.0);
+                
+                // Update text elements
+                document.getElementById("assignment-warning-count").innerText = warningList.length;
+                document.getElementById("assignment-excellent-count").innerText = excellentList.length;
+                
+                // Populate table
+                const tableBody = document.querySelector("#assignment-risk-table tbody");
+                tableBody.innerHTML = "";
+                
+                if (warningList.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                                <i class="fa-solid fa-circle-check" style="font-size: 2rem; margin-bottom: 0.5rem; display: block; color: var(--success); opacity: 0.7;"></i>
+                                All students are performing well in assignment submittals.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                warningList.forEach(student => {
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td style="font-weight: 700; color: var(--accent-blue);">${student.student_id}</td>
+                        <td>${student.name}</td>
+                        <td>${student.department}</td>
+                        <td>Year ${student.year}</td>
+                        <td style="font-weight: 700; color: var(--warning);">${student.assignment_score}%</td>
+                        <td style="font-weight: 600;">${student.opi.toFixed(2)}</td>
+                        <td>
+                            <a href="/students?search=${student.student_id}" class="btn btn-secondary" style="padding: 0.35rem 0.6rem; font-size: 0.75rem;">
+                                <i class="fa-solid fa-eye"></i> View Profile
+                            </a>
+                        </td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+            })
+            .catch(err => console.error("Error loading assignment tables:", err));
+    });
+</script>
+{% endblock %}

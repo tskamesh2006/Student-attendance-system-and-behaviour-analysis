@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}ML Predictor Simulator - Student Analytics{% endblock %}
+{% block header_title %}Machine Learning Predictive Analytics{% endblock %}
+{% block header_subtitle %}Input student attributes below to run our predictive models and simulate final grades and academic risk levels.{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+    <!-- Sliders Input Panel (Left) -->
+    <div class="panel panel-lg">
+        <div class="panel-header">
+            <h3 class="panel-title">Attribute Input Simulator</h3>
+        </div>
+        
+        <form id="prediction-form">
+            <!-- Attendance -->
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span class="slider-title">Attendance Rate</span>
+                    <span class="slider-val" id="val-attendance">80%</span>
+                </div>
+                <input type="range" class="range-slider" id="input-attendance" min="50" max="100" value="80" step="0.5">
+            </div>
+            
+            <!-- Assignments -->
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span class="slider-title">Assignment Scores</span>
+                    <span class="slider-val" id="val-assignment">80%</span>
+                </div>
+                <input type="range" class="range-slider" id="input-assignment" min="40" max="100" value="80" step="0.5">
+            </div>
+            
+            <!-- Internal Marks -->
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span class="slider-title">Internal Exam Marks</span>
+                    <span class="slider-val" id="val-internals">70%</span>
+                </div>
+                <input type="range" class="range-slider" id="input-internals" min="40" max="100" value="70" step="0.5">
+            </div>
+            
+            <!-- Study Hours -->
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span class="slider-title">Weekly Study Hours</span>
+                    <span class="slider-val" id="val-study-hours">12 hrs</span>
+                </div>
+                <input type="range" class="range-slider" id="input-study-hours" min="2" max="30" value="12" step="0.5">
+            </div>
+            
+            <!-- Participation -->
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span class="slider-title">Class Participation</span>
+                    <span class="slider-val" id="val-participation">70%</span>
+                </div>
+                <input type="range" class="range-slider" id="input-participation" min="30" max="100" value="70" step="0.5">
+            </div>
+        </form>
+    </div>
+    
+    <!-- Prediction Result Panel (Right) -->
+    <div class="panel panel-sm">
+        <div class="panel-header">
+            <h3 class="panel-title">Model Predictions</h3>
+        </div>
+        
+        <div class="prediction-box">
+            <div style="font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.1em; font-weight: 700;">Predicted Grade</div>
+            <div class="prediction-grade" id="predicted-grade-val">B</div>
+            
+            <div style="margin-top: -0.5rem; display: flex; flex-direction: column; gap: 0.25rem;">
+                <div style="font-size: 0.95rem; font-weight: 600; color: var(--text-secondary);">
+                    Score Estimate: <span id="predicted-marks-val" style="color: var(--text-primary); font-weight: 700;">72.5%</span>
+                </div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">
+                    Based on random forest regressor
+                </div>
+            </div>
+            
+            <div style="border-top: 1px solid var(--border-color); width: 100%; padding-top: 1.25rem; display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
+                <div style="font-size: 0.8rem; color: var(--text-secondary);">Academic Risk Level</div>
+                <span class="badge badge-good" id="predicted-risk-val" style="padding: 0.5rem 1rem; font-size: 0.85rem; border-radius: 6px;">Good</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const sliders = [
+            { id: "input-attendance", valId: "val-attendance", suffix: "%" },
+            { id: "input-assignment", valId: "val-assignment", suffix: "%" },
+            { id: "input-internals", valId: "val-internals", suffix: "%" },
+            { id: "input-study-hours", valId: "val-study-hours", suffix: " hrs" },
+            { id: "input-participation", valId: "val-participation", suffix: "%" }
+        ];
+        
+        // Register event listener on each slider
+        sliders.forEach(slider => {
+            const inputEl = document.getElementById(slider.id);
+            const valEl = document.getElementById(slider.valId);
+            
+            inputEl.addEventListener("input", () => {
+                valEl.innerText = inputEl.value + slider.suffix;
+                runPrediction();
+            });
+        });
+        
+        // Main function to run predictions via API
+        function runPrediction() {
+            const att = document.getElementById("input-attendance").value;
+            const assign = document.getElementById("input-assignment").value;
+            const inter = document.getElementById("input-internals").value;
+            const study = document.getElementById("input-study-hours").value;
+            const part = document.getElementById("input-participation").value;
+            
+            fetch(`/api/predict?attendance=${att}&assignment=${assign}&internals=${inter}&study_hours=${study}&participation=${part}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) {
+                        console.error(data.error);
+                        return;
+                    }
+                    
+                    // Update final grade letter
+                    document.getElementById("predicted-grade-val").innerText = data.predicted_grade;
+                    
+                    // Update marks
+                    document.getElementById("predicted-marks-val").innerText = data.predicted_semester_marks.toFixed(1) + "%";
+                    
+                    // Update risk badge
+                    const riskBadge = document.getElementById("predicted-risk-val");
+                    riskBadge.innerText = data.predicted_risk_level;
+                    
+                    // Reset class colors
+                    riskBadge.className = "badge";
+                    if (data.predicted_risk_level === "Excellent") {
+                        riskBadge.classList.add("badge-excellent");
+                    } else if (data.predicted_risk_level === "Good") {
+                        riskBadge.classList.add("badge-good");
+                    } else if (data.predicted_risk_level === "Average") {
+                        riskBadge.classList.add("badge-average");
+                    } else {
+                        riskBadge.classList.add("badge-risk");
+                    }
+                })
+                .catch(err => console.error("Error fetching prediction details:", err));
+        }
+        
+        // Initial run
+        runPrediction();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Student Performance Analytics System{% endblock %}</title>
+    <meta name="description" content="An advanced Data Analytics and Predictive Business Intelligence system designed for educational institutions to monitor student success, analyze attendance trends, and predict academic risk using ML.">
+    
+    <!-- CSS stylesheet link -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    <!-- Icons (FontAwesome & ApexCharts) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        {% if session.get('user_id') %}
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon">S</div>
+                <div class="logo-text">Student Analytics</div>
+            </div>
+            
+            <ul class="sidebar-menu">
+                <li class="menu-item {% if request.path == '/' %}active{% endif %}">
+                    <a href="{{ url_for('main.dashboard') }}">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        <span>Overview</span>
+                    </a>
+                </li>
+                <li class="menu-item {% if request.path == '/students' %}active{% endif %}">
+                    <a href="{{ url_for('main.students') }}">
+                        <i class="fa-solid fa-user-graduate"></i>
+                        <span>Students List</span>
+                    </a>
+                </li>
+                <li class="menu-item {% if request.path == '/attendance' %}active{% endif %}">
+                    <a href="{{ url_for('main.attendance') }}">
+                        <i class="fa-solid fa-calendar-check"></i>
+                        <span>Attendance</span>
+                    </a>
+                </li>
+                <li class="menu-item {% if request.path == '/assignments' %}active{% endif %}">
+                    <a href="{{ url_for('main.assignments') }}">
+                        <i class="fa-solid fa-file-invoice"></i>
+                        <span>Assignments</span>
+                    </a>
+                </li>
+                <li class="menu-item {% if request.path == '/academics' %}active{% endif %}">
+                    <a href="{{ url_for('main.academics') }}">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                        <span>Academics</span>
+                    </a>
+                </li>
+                <li class="menu-item {% if request.path == '/predictions' %}active{% endif %}">
+                    <a href="{{ url_for('main.predictions') }}">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>ML Predictor</span>
+                    </a>
+                </li>
+                <li class="menu-item {% if request.path == '/rankings' %}active{% endif %}">
+                    <a href="{{ url_for('main.rankings') }}">
+                        <i class="fa-solid fa-trophy"></i>
+                        <span>Rankings (OPI)</span>
+                    </a>
+                </li>
+                <li class="menu-item {% if request.path == '/reports' %}active{% endif %}">
+                    <a href="{{ url_for('main.reports') }}">
+                        <i class="fa-solid fa-file-pdf"></i>
+                        <span>Reports Panel</span>
+                    </a>
+                </li>
+            </ul>
+            
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="user-avatar">
+                        {{ session.get('user_name', 'U')[0] }}
+                    </div>
+                    <div class="user-info">
+                        <span class="user-name">{{ session.get('user_name', 'Educator') }}</span>
+                        <span class="user-role">{{ session.get('user_role', 'Faculty') }}</span>
+                    </div>
+                </div>
+                <a href="{{ url_for('main.logout') }}" class="btn-logout">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Log Out</span>
+                </a>
+            </div>
+        </aside>
+        {% endif %}
+        
+        <!-- Main Panel Body -->
+        <main class="main-content">
+            <!-- Navbar Header -->
+            {% if session.get('user_id') %}
+            <nav class="top-navbar">
+                <div class="page-title">
+                    <h1>{% block header_title %}Overview Dashboard{% endblock %}</h1>
+                    <p>{% block header_subtitle %}Telemetries, statistics and student insights.{% endblock %}</p>
+                </div>
+                <div class="nav-actions">
+                    <button class="btn btn-secondary" onclick="window.location.reload();">
+                        <i class="fa-solid fa-arrows-rotate"></i> Refresh
+                    </button>
+                    {% block extra_header_actions %}{% endblock %}
+                </div>
+            </nav>
+            {% endif %}
+            
+            <!-- Flask Flash Notifications -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-container">
+                    {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">
+                        <span>{{ message }}</span>
+                        <button style="background:none; border:none; color:inherit; cursor:pointer;" onclick="this.parentElement.remove();">&times;</button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% endwith %}
+            
+            <!-- Page Specific Content -->
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

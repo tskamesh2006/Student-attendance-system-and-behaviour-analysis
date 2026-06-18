@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Students Directory - Student Performance Analytics{% endblock %}
+{% block header_title %}Students Directory{% endblock %}
+{% block header_subtitle %}View academic scores, manage profiles, register students, and filter by risk levels.{% endblock %}
+
+{% block extra_header_actions %}
+<button class="btn btn-primary" onclick="openModal('registerStudentModal')">
+    <i class="fa-solid fa-plus"></i> Register Student
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- Filtering & Search Row -->
+<div class="panel panel-full" style="padding: 1rem 1.5rem;">
+    <form method="GET" action="{{ url_for('main.students') }}" class="search-bar">
+        <div class="search-input-wrapper">
+            <input type="text" name="search" class="form-control" placeholder="Search by name or ID..." value="{{ search }}" style="width: 100%;">
+        </div>
+        
+        <div class="form-group" style="margin-bottom: 0; min-width: 160px;">
+            <select name="department" class="form-control" onchange="this.form.submit()">
+                <option value="">All Departments</option>
+                {% for dept in departments %}
+                <option value="{{ dept }}" {% if selected_dept == dept %}selected{% endif %}>{{ dept }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="form-group" style="margin-bottom: 0; min-width: 160px;">
+            <select name="risk" class="form-control" onchange="this.form.submit()">
+                <option value="">All Risk Levels</option>
+                <option value="Excellent" {% if selected_risk == 'Excellent' %}selected{% endif %}>Excellent</option>
+                <option value="Good" {% if selected_risk == 'Good' %}selected{% endif %}>Good</option>
+                <option value="Average" {% if selected_risk == 'Average' %}selected{% endif %}>Average</option>
+                <option value="At Risk" {% if selected_risk == 'At Risk' %}selected{% endif %}>At Risk</option>
+            </select>
+        </div>
+        
+        <button type="submit" class="btn btn-secondary">
+            <i class="fa-solid fa-magnifying-glass"></i> Filter
+        </button>
+        {% if search or selected_dept or selected_risk %}
+        <a href="{{ url_for('main.students') }}" class="btn btn-danger">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Student Directory Table -->
+<div class="panel panel-full" style="padding: 0; overflow: hidden;">
+    <div class="table-container">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Year</th>
+                    <th>Attendance %</th>
+                    <th>Assignment %</th>
+                    <th>Semester %</th>
+                    <th>OPI Score</th>
+                    <th>Risk Status</th>
+                    <th style="text-align: right;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if students %}
+                    {% for student in students %}
+                    <tr>
+                        <td style="font-weight: 700; color: var(--accent-blue);">{{ student.student_id }}</td>
+                        <td>{{ student.name }}</td>
+                        <td>{{ student.department }}</td>
+                        <td>Year {{ student.year }}</td>
+                        <td>{{ student.attendance_percentage }}%</td>
+                        <td>{{ student.assignment_score }}%</td>
+                        <td>{{ student.semester_marks }}%</td>
+                        <td style="font-weight: 600;">{{ "%.2f"|format(student.opi) }}</td>
+                        <td>
+                            {% if student.risk_level == 'At Risk' %}
+                            <span class="badge badge-risk">At Risk</span>
+                            {% elif student.risk_level == 'Excellent' %}
+                            <span class="badge badge-excellent">Excellent</span>
+                            {% elif student.risk_level == 'Good' %}
+                            <span class="badge badge-good">Good</span>
+                            {% else %}
+                            <span class="badge badge-average">Average</span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: right;">
+                            <form action="{{ url_for('main.delete_student', id=student.id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete student {{ student.name }}?');">
+                                <button type="submit" class="btn btn-danger" style="padding: 0.35rem 0.6rem; font-size: 0.75rem;">
+                                    <i class="fa-solid fa-trash-can"></i> Delete
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="10" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                            <i class="fa-solid fa-graduation-cap" style="font-size: 3rem; margin-bottom: 1rem; display: block; opacity: 0.3;"></i>
+                            No students found matching the filter criteria.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Register Student Modal -->
+<div class="modal" id="registerStudentModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title">Register New Student</h3>
+            <button class="modal-close" onclick="closeModal('registerStudentModal')">&times;</button>
+        </div>
+        
+        <form action="{{ url_for('main.students') }}" method="POST">
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="student_id">Student ID</label>
+                    <input type="text" id="student_id" name="student_id" class="form-control" placeholder="e.g. STU1001" required>
+                </div>
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" name="name" class="form-control" placeholder="e.g. Michael Chen" required>
+                </div>
+            </div>
+            
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="department">Department</label>
+                    <select id="department" name="department" class="form-control" required>
+                        <option value="Computer Science">Computer Science</option>
+                        <option value="Information Technology">Information Technology</option>
+                        <option value="Data Science">Data Science</option>
+                        <option value="Electronics & Communication">Electronics & Communication</option>
+                        <option value="Electrical Engineering">Electrical Engineering</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="year">Year of Study</label>
+                    <select id="year" name="year" class="form-control" required>
+                        <option value="1">1st Year</option>
+                        <option value="2">2nd Year</option>
+                        <option value="3">3rd Year</option>
+                        <option value="4">4th Year</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-grid-2" style="border-top: 1px solid var(--border-color); padding-top: 1.25rem; margin-top: 0.5rem;">
+                <div class="form-group">
+                    <label for="attendance">Attendance Percentage (%)</label>
+                    <input type="number" step="0.1" min="0" max="100" id="attendance" name="attendance" class="form-control" placeholder="0-100" required>
+                </div>
+                <div class="form-group">
+                    <label for="assignment">Assignment Score (%)</label>
+                    <input type="number" step="0.1" min="0" max="100" id="assignment" name="assignment" class="form-control" placeholder="0-100" required>
+                </div>
+            </div>
+            
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="internals">Internal Examination Marks (%)</label>
+                    <input type="number" step="0.1" min="0" max="100" id="internals" name="internals" class="form-control" placeholder="0-100" required>
+                </div>
+                <div class="form-group">
+                    <label for="semester">Semester Final Marks (%)</label>
+                    <input type="number" step="0.1" min="0" max="100" id="semester" name="semester" class="form-control" placeholder="0-100" required>
+                </div>
+            </div>
+            
+            <div class="form-grid-2" style="margin-bottom: 1rem;">
+                <div class="form-group">
+                    <label for="study_hours">Weekly Study Hours</label>
+                    <input type="number" step="0.1" min="0" max="40" id="study_hours" name="study_hours" class="form-control" placeholder="0-40 hours" required>
+                </div>
+                <div class="form-group">
+                    <label for="participation">Class Participation Score (0-100)</label>
+                    <input type="number" step="0.1" min="0" max="100" id="participation" name="participation" class="form-control" placeholder="0-100" required>
+                </div>
+            </div>
+            
+            <div style="display: flex; justify-content: flex-end; gap: 0.75rem; border-top: 1px solid var(--border-color); padding-top: 1.25rem;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('registerStudentModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Student</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

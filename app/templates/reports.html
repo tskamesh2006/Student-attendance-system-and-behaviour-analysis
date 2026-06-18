@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Executive Reports - Student Performance System{% endblock %}
+{% block header_title %}Executive Reports Panel{% endblock %}
+{% block header_subtitle %}Download formatted data reports for offline analysis, archiving, or faculty printing.{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+    <!-- Format options -->
+    <div class="panel panel-md" style="display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem;">
+        <div>
+            <div style="font-size: 2rem; color: var(--accent-blue); margin-bottom: 1rem;">
+                <i class="fa-solid fa-file-pdf"></i>
+            </div>
+            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">PDF Academic Report</h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 1rem;">
+                Generates a fully formatted, print-ready document designed for academic boards. 
+                Includes telemetries, executive student progress statistics, lists of at-risk students, and detailed action plans for educators to run counseling sessions.
+            </p>
+        </div>
+        <a href="{{ url_for('main.download_report', format_type='pdf') }}" class="btn btn-primary" style="justify-content: center; width: 100%;">
+            <i class="fa-solid fa-download"></i> Download PDF Document
+        </a>
+    </div>
+    
+    <div class="panel panel-md" style="display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem;">
+        <div>
+            <div style="font-size: 2rem; color: var(--success); margin-bottom: 1rem;">
+                <i class="fa-solid fa-file-excel"></i>
+            </div>
+            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">Excel Workbook Report</h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 1rem;">
+                Exports an interactive multi-sheet workbook. 
+                Sheet 1 features telemetry summaries; Sheet 2 displays the master student roster; Sheet 3 separates student records flagged as 'At Risk' for easy pivot tables and offline charts.
+            </p>
+        </div>
+        <a href="{{ url_for('main.download_report', format_type='excel') }}" class="btn btn-success" style="justify-content: center; width: 100%;">
+            <i class="fa-solid fa-download"></i> Download Excel Sheet
+        </a>
+    </div>
+    
+    <div class="panel panel-md" style="display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem;">
+        <div>
+            <div style="font-size: 2rem; color: var(--accent-indigo); margin-bottom: 1rem;">
+                <i class="fa-solid fa-file-csv"></i>
+            </div>
+            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">Flat CSV Data Export</h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 1rem;">
+                Exports a lightweight flat CSV data file containing all cleaned records, features, grade evaluations, OPI values, and risk scores. Recommended for uploading to external BI tools like Power BI or Tableau.
+            </p>
+        </div>
+        <a href="{{ url_for('main.download_report', format_type='csv') }}" class="btn btn-secondary" style="justify-content: center; width: 100%;">
+            <i class="fa-solid fa-download"></i> Download CSV File
+        </a>
+    </div>
+</div>
+{% endblock %}
